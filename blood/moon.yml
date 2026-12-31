@@ -1,0 +1,30 @@
+fileGroups:
+  sources:
+    - '**/*.blood'
+  configs:
+    - 'package.lock'
+
+tasks:
+  check:
+    command: 'blood check'
+    inputs:
+      - '@group(sources)'
+      - '@group(configs)'
+
+  test:
+    command: 'blood test'
+    inputs:
+      - '@group(sources)'
+      - '@group(configs)'
+
+  lint:
+    command: 'blood lint'
+    inputs:
+      - '@group(sources)'
+      - '@group(configs)'
+
+  build:
+    command: 'blood build example/main.blood -o .blood/example'
+    inputs:
+      - '@group(sources)'
+      - '@group(configs)'

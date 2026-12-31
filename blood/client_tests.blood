@@ -1,0 +1,220 @@
+// MIT License
+//
+// Copyright (c) 2025 Authdog
+//
+// Permission is hereby granted, free of charge, to any person obtaining a
+// copy of this software and associated documentation files (the
+// "Software"), to deal in the Software without restriction, including
+// without limitation the rights to use, copy, modify, merge, publish,
+// distribute, sublicense, and/or sell copies of the Software, and to
+// permit persons to whom the Software is furnished to do so, subject to
+// the following conditions:
+//
+// The above copyright notice and this permission notice shall be included
+// in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+// OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+// IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+// CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+// TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+// SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+namespace authdog
+
+priv const USER_INFO: str = r#"{
+  "meta": { "code": 200, "message": "Success" },
+  "session": { "remainingSeconds": 3600 },
+  "user": {
+    "id": "user123",
+    "externalId": "ext123",
+    "userName": "testuser",
+    "displayName": "Test User",
+    "nickName": "test",
+    "profileUrl": "https://example.com/profile",
+    "title": "Developer",
+    "userType": "employee",
+    "preferredLanguage": "en",
+    "locale": "en-US",
+    "timezone": "UTC",
+    "active": true,
+    "names": {
+      "id": "name123",
+      "formatted": "Test User",
+      "familyName": "User",
+      "givenName": "Test",
+      "middleName": "Middle",
+      "honorificPrefix": "Mr.",
+      "honorificSuffix": "Jr."
+    },
+    "photos": [
+      { "id": "photo123", "value": "https://example.com/photo.jpg", "type": "profile" }
+    ],
+    "phoneNumbers": [],
+    "addresses": [],
+    "emails": [
+      { "id": "email123", "value": "test@example.com", "type": "work" }
+    ],
+    "verifications": [
+      {
+        "id": "verification123",
+        "email": "test@example.com",
+        "verified": true,
+        "createdAt": "2023-01-01T00:00:00Z",
+        "updatedAt": "2023-01-01T00:00:00Z"
+      }
+    ],
+    "provider": "test",
+    "createdAt": "2023-01-01T00:00:00Z",
+    "updatedAt": "2023-01-01T00:00:00Z",
+    "environmentId": "env123"
+  }
+}"#
+
+priv fn test_client(api_key: Option<str>) -> Client {
+    Client.new(.{ base_url: "https://api.example.com/", api_key: api_key.clone() })
+}
+
+/// The error `user_info` fails with when the API answers `code` and `body`.
+priv fn user_info_failure(code: u16, body: str) -> Option<Error> {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/v1/userinfo", code, body)
+        try {
+            test_client(.None).user_info("token")?
+            Option<Error>.None
+        } catch {
+            Error.Authentication { message } => .Some(.Authentication(message)),
+            Error.Api { status, message } => .Some(.Api { status, message }),
+            Error.Parse { message } => .Some(.Parse(message)),
+        }
+    }
+}
+
+test "user_info decodes the profile" {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/v1/userinfo", 200, USER_INFO)
+        let info = test_client(.None).user_info("access-token")?
+        assert info.meta.code == 200
+        assert info.session.remaining_seconds == .Some(3600)
+        assert info.user.id == "user123"
+        assert info.user.display_name == .Some("Test User")
+        assert info.user.names is .Some(names) && names.family_name == .Some("User")
+        assert info.user.emails[0].value == "test@example.com"
+        assert info.user.emails[0].email_type == .Some("work")
+        assert info.user.photos[0].photo_type == .Some("profile")
+        assert info.user.verifications[0].verified
+    }
+}
+
+test "user_info accepts a profile with null fields" {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/v1/userinfo", 200, r#"{
+            "meta": { "code": 200, "message": "Success" },
+            "session": { "remainingSeconds": null },
+            "user": {
+                "id": "user123", "externalId": "ext123", "userName": "testuser",
+                "displayName": null, "locale": null, "names": null, "active": true,
+                "photos": [{ "id": "photo123", "value": "https://example.com/photo.jpg", "type": null }],
+                "provider": "test", "environmentId": "env123",
+                "createdAt": "2023-01-01T00:00:00Z", "updatedAt": "2023-01-01T00:00:00Z"
+            }
+        }"#)
+        let info = test_client(.None).user_info("access-token")?
+        assert info.session.remaining_seconds == .None
+        assert info.user.display_name == .None
+        assert info.user.names == .None
+        assert info.user.photos[0].photo_type == .None
+    }
+}
+
+test "user_info sends the access token, not the API key" {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/v1/userinfo", 200, USER_INFO)
+        test_client(.Some("api-key")).user_info("access-token")?
+        let sent = http.ClientStubCtrl.requests()
+        assert sent.len() == 1
+        assert sent[0].url == "https://api.example.com/v1/userinfo"
+        assert sent[0].headers.get_all("Authorization") == ["Bearer access-token"]
+        assert sent[0].headers.get("User-Agent") == .Some(USER_AGENT)
+        assert sent[0].timeout.total_ms == 10_000
+    }
+}
+
+test "user_info: 401 is an authentication error" {
+    assert user_info_failure(401, "Unauthorized") == .Some(.Authentication(AUTHENTICATION_MESSAGE))
+}
+
+test "user_info: known 500 errors keep the API's message" {
+    for known in ["GraphQL query failed", "Failed to fetch user info"] {
+        let want = Error.Api { status: .Some(500), message: known.clone() }
+        assert user_info_failure(500, "{\"error\":\"$known\"}") == .Some(want)
+    }
+}
+
+test "user_info: other statuses carry the status and body" {
+    assert user_info_failure(500, "boom") == .Some(.Api { status: .Some(500), message: "HTTP error 500: boom" })
+    assert user_info_failure(404, "Not Found") == .Some(.Api { status: .Some(404), message: "HTTP error 404: Not Found" })
+}
+
+test "user_info: a 200 that is not user info is a parse error" {
+    assert user_info_failure(200, "invalid json") == .Some(.Parse(PARSE_MESSAGE))
+    assert user_info_failure(200, "{}") == .Some(.Parse(PARSE_MESSAGE))
+}
+
+test "a transport failure is an API error without a status" {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_error(.Get, .Any, .Cancelled)
+        let got: Option<Error> = try {
+            test_client(.None).user_info("token")?
+            Option<Error>.None
+        } catch {
+            Error.Api { status, message } => .Some(.Api { status, message }),
+            _ => ?,
+        }
+        assert got == .Some(.Api { status: .None, message: REQUEST_FAILED_MESSAGE })
+    }
+}
+
+test "health sends the API key only when there is one" {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/v1/health", 200, "{\"ok\":true}")
+        assert test_client(.None).health()?.ok
+        assert test_client(.Some("key")).health()?.ok
+        let sent = http.ClientStubCtrl.requests()
+        assert sent[0].headers.get("Authorization") is .None
+        assert sent[1].headers.get("Authorization") == .Some("Bearer key")
+    }
+}
+
+test "request encodes the query and sends the body as JSON" {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_post("/v1/things", 200, "")
+        let got = test_client(.None).request(.Post, "/v1/things", .{ query: [("q", "a b&c"), ("n", "1")], body: .Some("{\"a\":1}") })?
+        assert std.json.encode<std.json.Value>(got) == "{}"
+        let sent = http.ClientStubCtrl.requests()
+        assert sent[0].url == "https://api.example.com/v1/things?q=a%20b%26c&n=1"
+        assert sent[0].body == .Json("{\"a\":1}")
+        assert sent[0].headers.get_all("Content-Type") == ["application/json"]
+    }
+}
+
+test "management errors use the error field" {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/v1/organizations", 403, "{\"error\":\"Forbidden\"}")
+        let got: Option<Error> = try {
+            authdog.organizations.list(test_client(.Some("key")))?
+            Option<Error>.None
+        } catch {
+            Error.Api { status, message } => .Some(.Api { status, message }),
+            _ => ?,
+        }
+        assert got == .Some(.Api { status: .Some(403), message: "HTTP error 403: Forbidden" })
+    }
+}
+
+test "an error shows its message" {
+    let err = Error.Api { status: .Some(403), message: "HTTP error 403: Forbidden" }
+    assert "$err" == "HTTP error 403: Forbidden"
+    assert err.status() == .Some(403)
+}

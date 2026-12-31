@@ -1,0 +1,134 @@
+// MIT License
+//
+// Copyright (c) 2025 Authdog
+//
+// Permission is hereby granted, free of charge, to any person obtaining a
+// copy of this software and associated documentation files (the
+// "Software"), to deal in the Software without restriction, including
+// without limitation the rights to use, copy, modify, merge, publish,
+// distribute, sublicense, and/or sell copies of the Software, and to
+// permit persons to whom the Software is furnished to do so, subject to
+// the following conditions:
+//
+// The above copyright notice and this permission notice shall be included
+// in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+// OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+// IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+// CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+// TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+// SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+namespace authdog.organizations
+
+/// `GET /v1/organizations`
+pub fn list(client: authdog.Client) -> authdog.OrganizationsList needs { http.Client } fails { authdog.Error } {
+    client.request_as<authdog.OrganizationsList>(.Get, "/v1/organizations", .{})?
+}
+
+/// `POST /v1/organizations`
+pub fn create(client: authdog.Client, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/organizations", .{ body: .Some(body.clone()) })?
+}
+
+/// `GET /v1/organizations/{organization_id}`
+pub fn get(client: authdog.Client, organization_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/organizations/${authdog.internal.segment(organization_id)}", .{})?
+}
+
+/// `PATCH /v1/organizations/{organization_id}`
+pub fn update(client: authdog.Client, organization_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Patch, "/v1/organizations/${authdog.internal.segment(organization_id)}", .{ body: .Some(body.clone()) })?
+}
+
+/// `DELETE /v1/organizations/{organization_id}`
+pub fn delete(client: authdog.Client, organization_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/organizations/${authdog.internal.segment(organization_id)}", .{})?
+}
+
+/// `POST /v1/organizations/invitations/accept`
+pub fn accept_invitation(client: authdog.Client, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/organizations/invitations/accept", .{ body: .Some(body.clone()) })?
+}
+
+/// `POST /v1/organizations/join`
+pub fn join(client: authdog.Client, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/organizations/join", .{ body: .Some(body.clone()) })?
+}
+
+/// `GET /v1/organizations/{organization_id}/invitations`
+pub fn list_invitations(client: authdog.Client, organization_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/organizations/${authdog.internal.segment(organization_id)}/invitations", .{})?
+}
+
+/// `POST /v1/organizations/{organization_id}/invitations`
+pub fn create_invitation(client: authdog.Client, organization_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/organizations/${authdog.internal.segment(organization_id)}/invitations", .{ body: .Some(body.clone()) })?
+}
+
+/// `POST /v1/organizations/{organization_id}/invitations/{invitation_id}/cancel`
+pub fn cancel_invitation(client: authdog.Client, organization_id: str, invitation_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/organizations/${authdog.internal.segment(organization_id)}/invitations/${authdog.internal.segment(invitation_id)}/cancel", .{})?
+}
+
+/// `POST /v1/organizations/{organization_id}/invites`
+pub fn send_invite(client: authdog.Client, organization_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/organizations/${authdog.internal.segment(organization_id)}/invites", .{ body: .Some(body.clone()) })?
+}
+
+/// `GET /v1/organizations/{organization_id}/members`
+pub fn list_members(client: authdog.Client, organization_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/organizations/${authdog.internal.segment(organization_id)}/members", .{})?
+}
+
+/// `DELETE /v1/organizations/{organization_id}/members/{member_id}`
+pub fn remove_member(client: authdog.Client, organization_id: str, member_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/organizations/${authdog.internal.segment(organization_id)}/members/${authdog.internal.segment(member_id)}", .{})?
+}
+
+/// `PATCH /v1/organizations/{organization_id}/members/{member_id}/active`
+pub fn set_member_active(client: authdog.Client, organization_id: str, member_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Patch, "/v1/organizations/${authdog.internal.segment(organization_id)}/members/${authdog.internal.segment(member_id)}/active", .{ body: .Some(body.clone()) })?
+}
+
+/// `POST /v1/organizations/{organization_id}/tenants`
+pub fn link_tenant(client: authdog.Client, organization_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/organizations/${authdog.internal.segment(organization_id)}/tenants", .{ body: .Some(body.clone()) })?
+}
+
+/// `DELETE /v1/organizations/{organization_id}/tenants/{tenant_id}`
+pub fn unlink_tenant(client: authdog.Client, organization_id: str, tenant_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/organizations/${authdog.internal.segment(organization_id)}/tenants/${authdog.internal.segment(tenant_id)}", .{})?
+}
+
+/// `GET /v1/organizations/{organization_id}/keys`
+pub fn list_keys(client: authdog.Client, organization_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/organizations/${authdog.internal.segment(organization_id)}/keys", .{})?
+}
+
+/// `POST /v1/organizations/{organization_id}/keys`
+pub fn create_key(client: authdog.Client, organization_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/organizations/${authdog.internal.segment(organization_id)}/keys", .{ body: .Some(body.clone()) })?
+}
+
+/// `POST /v1/organizations/{organization_id}/keys/{key_id}/revoke`
+pub fn revoke_key(client: authdog.Client, organization_id: str, key_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/organizations/${authdog.internal.segment(organization_id)}/keys/${authdog.internal.segment(key_id)}/revoke", .{})?
+}
+
+/// `POST /v1/organizations/{organization_id}/keys/{key_id}/rotate`
+pub fn rotate_key(client: authdog.Client, organization_id: str, key_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/organizations/${authdog.internal.segment(organization_id)}/keys/${authdog.internal.segment(key_id)}/rotate", .{})?
+}
+
+/// `PUT /v1/organizations/{organization_id}/keys/{key_id}/tenants`
+pub fn update_key_tenants(client: authdog.Client, organization_id: str, key_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Put, "/v1/organizations/${authdog.internal.segment(organization_id)}/keys/${authdog.internal.segment(key_id)}/tenants", .{ body: .Some(body.clone()) })?
+}
+
+/// `GET /v1/organizations/{organization_id}/audit/logs`
+pub fn list_audit_logs(client: authdog.Client, organization_id: str, query: Vec<(str, str)>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/organizations/${authdog.internal.segment(organization_id)}/audit/logs", .{ query: query.clone() })?
+}

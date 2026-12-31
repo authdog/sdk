@@ -1,0 +1,49 @@
+// MIT License
+//
+// Copyright (c) 2025 Authdog
+//
+// Permission is hereby granted, free of charge, to any person obtaining a
+// copy of this software and associated documentation files (the
+// "Software"), to deal in the Software without restriction, including
+// without limitation the rights to use, copy, modify, merge, publish,
+// distribute, sublicense, and/or sell copies of the Software, and to
+// permit persons to whom the Software is furnished to do so, subject to
+// the following conditions:
+//
+// The above copyright notice and this permission notice shall be included
+// in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+// OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+// IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+// CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+// TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+// SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+namespace authdog_example
+
+/// Prints the user behind the access token in `AUTHDOG_ACCESS_TOKEN`.
+pub fn main() fails { std.sys.IoError } {
+    provide { http.Client.Host, tls.awslc.Sys, tls.awslc.Live } {
+        if std.sys.Env.var_non_empty("AUTHDOG_ACCESS_TOKEN") is .Some(token) {
+            std.sys.Stdio.write_out("${describe(token)}\n")?
+        } else {
+            std.sys.Stdio.eprintln("Set AUTHDOG_ACCESS_TOKEN to a user's access token.")
+        }
+    }
+}
+
+fn describe(access_token: str) -> str needs { http.Client } {
+    let client = authdog.Client.new(.{ base_url: "https://api.authdog.com" })
+    try {
+        let user = client.user_info(access_token)?.user
+        "Signed in as ${user.display_name ?? user.user_name} (${user.id})"
+    } catch {
+        authdog.Error.Authentication { .. } => "Not signed in",
+        // The API also answers 404 when no user matches the token.
+        authdog.Error.Api { status: .Some(404), .. } => "Not signed in",
+        authdog.Error.Api { message, .. } => "API error: $message",
+        authdog.Error.Parse { message } => message.clone(),
+    }
+}

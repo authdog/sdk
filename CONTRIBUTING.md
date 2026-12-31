@@ -39,6 +39,7 @@ This repository contains official (core) SDKs and incubating ports.
 - **Java** (`java/`)
 - **C#** (`csharp/`)
 - **Zig** (`zig/`)
+- **Blood** (`blood/`)
 
 **Planned** (under `planned/` until promoted): C, C++, Clojure, Common Lisp,
 Dart, Elixir, F#, Kotlin, OCaml, PHP, PowerShell, R, Ruby, Scala, Swift.
@@ -224,6 +225,15 @@ Use descriptive branch names with prefixes:
 - Use error unions for error handling
 - Prefer `comptime` when possible
 
+### Blood SDK
+
+- Use `blood check` and `blood lint` before you submit
+- Use meaningful variable and function names
+- Write tests with `test` blocks and stub HTTP with `http.Client.Stub`
+- Maintain compatibility with the `toolchain` pinned in `blood/workspace.blood`
+- Fail with `authdog.Error` for error handling
+- Leave the choice of TLS implementation to the caller
+
 ## Testing
 
 ### Test Requirements
@@ -246,6 +256,7 @@ moon run rust:test
 moon run java:test
 moon run csharp:test
 moon run zig:test
+moon run blood:test
 
 # Direct runners (core)
 cd python && python -m pytest
@@ -255,6 +266,7 @@ cd rust && cargo test
 cd java && mvn test
 cd csharp && dotnet test
 cd zig && zig build test
+cd blood && blood test
 
 # Planned ports live under planned/<language>
 ```

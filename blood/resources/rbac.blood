@@ -1,0 +1,139 @@
+// MIT License
+//
+// Copyright (c) 2025 Authdog
+//
+// Permission is hereby granted, free of charge, to any person obtaining a
+// copy of this software and associated documentation files (the
+// "Software"), to deal in the Software without restriction, including
+// without limitation the rights to use, copy, modify, merge, publish,
+// distribute, sublicense, and/or sell copies of the Software, and to
+// permit persons to whom the Software is furnished to do so, subject to
+// the following conditions:
+//
+// The above copyright notice and this permission notice shall be included
+// in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+// OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+// IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+// CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+// TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+// SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+namespace authdog.rbac
+
+/// `GET /v1/tenants/{tenant_id}/environments/{environment_id}/roles`
+pub fn list_roles(client: authdog.Client, tenant_id: str, environment_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/roles", .{})?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/roles`
+pub fn create_role(client: authdog.Client, tenant_id: str, environment_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/roles", .{ body: .Some(body.clone()) })?
+}
+
+/// `DELETE /v1/tenants/{tenant_id}/environments/{environment_id}/roles/{role_id}`
+pub fn delete_role(client: authdog.Client, tenant_id: str, environment_id: str, role_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/roles/${authdog.internal.segment(role_id)}", .{})?
+}
+
+/// `GET /v1/tenants/{tenant_id}/environments/{environment_id}/roles/{role_id}/permissions`
+pub fn list_role_permissions(client: authdog.Client, tenant_id: str, environment_id: str, role_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/roles/${authdog.internal.segment(role_id)}/permissions", .{})?
+}
+
+/// `PUT /v1/tenants/{tenant_id}/environments/{environment_id}/roles/{role_id}/permissions`
+pub fn set_role_permissions(client: authdog.Client, tenant_id: str, environment_id: str, role_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Put, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/roles/${authdog.internal.segment(role_id)}/permissions", .{ body: .Some(body.clone()) })?
+}
+
+/// `GET /v1/tenants/{tenant_id}/environments/{environment_id}/permissions`
+pub fn list_permissions(client: authdog.Client, tenant_id: str, environment_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/permissions", .{})?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/permissions`
+pub fn create_permission(client: authdog.Client, tenant_id: str, environment_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/permissions", .{ body: .Some(body.clone()) })?
+}
+
+/// `DELETE /v1/tenants/{tenant_id}/environments/{environment_id}/permissions/{permission_id}`
+pub fn delete_permission(client: authdog.Client, tenant_id: str, environment_id: str, permission_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/permissions/${authdog.internal.segment(permission_id)}", .{})?
+}
+
+/// `GET /v1/tenants/{tenant_id}/environments/{environment_id}/resources`
+pub fn list_resources(client: authdog.Client, tenant_id: str, environment_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/resources", .{})?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/resources`
+pub fn create_resource(client: authdog.Client, tenant_id: str, environment_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/resources", .{ body: .Some(body.clone()) })?
+}
+
+/// `DELETE /v1/tenants/{tenant_id}/environments/{environment_id}/resources/{resource_id}`
+pub fn delete_resource(client: authdog.Client, tenant_id: str, environment_id: str, resource_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/resources/${authdog.internal.segment(resource_id)}", .{})?
+}
+
+/// `GET /v1/tenants/{tenant_id}/environments/{environment_id}/groups/{group_id}/roles`
+pub fn list_group_roles(client: authdog.Client, tenant_id: str, environment_id: str, group_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/groups/${authdog.internal.segment(group_id)}/roles", .{})?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/groups/{group_id}/roles`
+pub fn add_group_role(client: authdog.Client, tenant_id: str, environment_id: str, group_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/groups/${authdog.internal.segment(group_id)}/roles", .{ body: .Some(body.clone()) })?
+}
+
+/// `DELETE /v1/tenants/{tenant_id}/environments/{environment_id}/groups/{group_id}/roles/{role_id}`
+pub fn remove_group_role(client: authdog.Client, tenant_id: str, environment_id: str, group_id: str, role_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/groups/${authdog.internal.segment(group_id)}/roles/${authdog.internal.segment(role_id)}", .{})?
+}
+
+/// `GET /v1/tenants/{tenant_id}/environments/{environment_id}/group-role-mappings`
+pub fn list_group_role_mappings(client: authdog.Client, tenant_id: str, environment_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/group-role-mappings", .{})?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/group-role-mappings`
+pub fn create_group_role_mapping(client: authdog.Client, tenant_id: str, environment_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/group-role-mappings", .{ body: .Some(body.clone()) })?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/group-role-mappings/apply`
+pub fn apply_group_role_mappings(client: authdog.Client, tenant_id: str, environment_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/group-role-mappings/apply", .{})?
+}
+
+/// `DELETE /v1/tenants/{tenant_id}/environments/{environment_id}/group-role-mappings/{mapping_id}`
+pub fn delete_group_role_mapping(client: authdog.Client, tenant_id: str, environment_id: str, mapping_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/group-role-mappings/${authdog.internal.segment(mapping_id)}", .{})?
+}
+
+/// `GET /v1/tenants/{tenant_id}/environments/{environment_id}/abac-policies`
+pub fn list_abac_policies(client: authdog.Client, tenant_id: str, environment_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/abac-policies", .{})?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/abac-policies`
+pub fn save_abac_policy(client: authdog.Client, tenant_id: str, environment_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/abac-policies", .{ body: .Some(body.clone()) })?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/abac-policies/validate`
+pub fn validate_abac_policy(client: authdog.Client, tenant_id: str, environment_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/abac-policies/validate", .{ body: .Some(body.clone()) })?
+}
+
+/// `DELETE /v1/tenants/{tenant_id}/environments/{environment_id}/abac-policies/{policy_id}`
+pub fn delete_abac_policy(client: authdog.Client, tenant_id: str, environment_id: str, policy_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/abac-policies/${authdog.internal.segment(policy_id)}", .{})?
+}
+
+/// `GET /v1/tenants/{tenant_id}/environments/{environment_id}/me/permissions`
+pub fn my_permissions(client: authdog.Client, tenant_id: str, environment_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/me/permissions", .{})?
+}

@@ -1,0 +1,43 @@
+name: Blood SDK Tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'blood/**'
+      - '.github/workflows/blood-test.yml'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - 'blood/**'
+      - '.github/workflows/blood-test.yml'
+
+jobs:
+  test:
+    name: Test Blood SDK
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Install Blood
+      uses: anomalyco/blood/.github/actions/setup-blood@v0.0.28
+      with:
+        working-directory: blood
+
+    - name: Setup Moon + Proto
+      uses: ./.github/actions/setup-moon
+
+    - name: Type check
+      run: moon run blood:check
+
+    - name: Lint
+      run: moon run blood:lint
+
+    - name: Run tests
+      run: moon run blood:test
+
+    - name: Build example
+      run: moon run blood:build

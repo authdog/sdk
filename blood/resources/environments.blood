@@ -1,0 +1,79 @@
+// MIT License
+//
+// Copyright (c) 2025 Authdog
+//
+// Permission is hereby granted, free of charge, to any person obtaining a
+// copy of this software and associated documentation files (the
+// "Software"), to deal in the Software without restriction, including
+// without limitation the rights to use, copy, modify, merge, publish,
+// distribute, sublicense, and/or sell copies of the Software, and to
+// permit persons to whom the Software is furnished to do so, subject to
+// the following conditions:
+//
+// The above copyright notice and this permission notice shall be included
+// in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+// OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+// IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+// CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+// TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+// SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+namespace authdog.environments
+
+/// `GET /v1/tenants/{tenant_id}/applications/{application_id}/environments`
+pub fn list(client: authdog.Client, tenant_id: str, application_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/applications/${authdog.internal.segment(application_id)}/environments", .{})?
+}
+
+/// `POST /v1/tenants/{tenant_id}/applications/{application_id}/environments`
+pub fn create(client: authdog.Client, tenant_id: str, application_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/applications/${authdog.internal.segment(application_id)}/environments", .{ body: .Some(body.clone()) })?
+}
+
+/// `PATCH /v1/tenants/{tenant_id}/environments/{environment_id}`
+pub fn update(client: authdog.Client, tenant_id: str, environment_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Patch, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}", .{ body: .Some(body.clone()) })?
+}
+
+/// `DELETE /v1/tenants/{tenant_id}/environments/{environment_id}`
+pub fn delete(client: authdog.Client, tenant_id: str, environment_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}", .{})?
+}
+
+/// `GET /v1/tenants/{tenant_id}/applications/{application_id}/environments/{environment_id}/connections`
+pub fn list_connections(client: authdog.Client, tenant_id: str, application_id: str, environment_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/applications/${authdog.internal.segment(application_id)}/environments/${authdog.internal.segment(environment_id)}/connections", .{})?
+}
+
+/// `GET /v1/tenants/{tenant_id}/applications/{application_id}/environments/{environment_id}/redirect-uris`
+pub fn list_redirect_uris(client: authdog.Client, tenant_id: str, application_id: str, environment_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/applications/${authdog.internal.segment(application_id)}/environments/${authdog.internal.segment(environment_id)}/redirect-uris", .{})?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/connections`
+pub fn save_connection(client: authdog.Client, tenant_id: str, environment_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/connections", .{ body: .Some(body.clone()) })?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/connections/resolve-saml-metadata`
+pub fn resolve_saml_metadata(client: authdog.Client, tenant_id: str, environment_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/connections/resolve-saml-metadata", .{ body: .Some(body.clone()) })?
+}
+
+/// `GET /v1/tenants/{tenant_id}/environments/{environment_id}/connections/sso-metadata`
+pub fn get_sso_metadata(client: authdog.Client, tenant_id: str, environment_id: str, query: Vec<(str, str)>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/connections/sso-metadata", .{ query: query.clone() })?
+}
+
+/// `DELETE /v1/tenants/{tenant_id}/environments/{environment_id}/connections/{connection_id}`
+pub fn delete_connection(client: authdog.Client, tenant_id: str, environment_id: str, connection_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/connections/${authdog.internal.segment(connection_id)}", .{})?
+}
+
+/// `PUT /v1/tenants/{tenant_id}/environments/{environment_id}/redirect-uris`
+pub fn save_redirect_uris(client: authdog.Client, tenant_id: str, environment_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Put, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/redirect-uris", .{ body: .Some(body.clone()) })?
+}

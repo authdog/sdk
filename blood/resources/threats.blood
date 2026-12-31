@@ -1,0 +1,54 @@
+// MIT License
+//
+// Copyright (c) 2025 Authdog
+//
+// Permission is hereby granted, free of charge, to any person obtaining a
+// copy of this software and associated documentation files (the
+// "Software"), to deal in the Software without restriction, including
+// without limitation the rights to use, copy, modify, merge, publish,
+// distribute, sublicense, and/or sell copies of the Software, and to
+// permit persons to whom the Software is furnished to do so, subject to
+// the following conditions:
+//
+// The above copyright notice and this permission notice shall be included
+// in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+// OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+// IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+// CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+// TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+// SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+namespace authdog.threats
+
+/// `GET /v1/tenants/{tenant_id}/environments/{environment_id}/threats`
+pub fn list(client: authdog.Client, tenant_id: str, environment_id: str, query: Vec<(str, str)>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/threats", .{ query: query.clone() })?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/threats`
+pub fn create(client: authdog.Client, tenant_id: str, environment_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/threats", .{ body: .Some(body.clone()) })?
+}
+
+/// `GET /v1/tenants/{tenant_id}/environments/{environment_id}/threats/{threat_id}`
+pub fn get(client: authdog.Client, tenant_id: str, environment_id: str, threat_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/threats/${authdog.internal.segment(threat_id)}", .{})?
+}
+
+/// `PATCH /v1/tenants/{tenant_id}/environments/{environment_id}/threats/{threat_id}`
+pub fn update(client: authdog.Client, tenant_id: str, environment_id: str, threat_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Patch, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/threats/${authdog.internal.segment(threat_id)}", .{ body: .Some(body.clone()) })?
+}
+
+/// `DELETE /v1/tenants/{tenant_id}/environments/{environment_id}/threats/{threat_id}`
+pub fn delete(client: authdog.Client, tenant_id: str, environment_id: str, threat_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/threats/${authdog.internal.segment(threat_id)}", .{})?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/threats/{threat_id}/resolve`
+pub fn resolve(client: authdog.Client, tenant_id: str, environment_id: str, threat_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/threats/${authdog.internal.segment(threat_id)}/resolve", .{ body: .Some(body.clone()) })?
+}

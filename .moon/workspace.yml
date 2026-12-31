@@ -6,6 +6,7 @@ projects:
   java: 'java'
   csharp: 'csharp'
   zig: 'zig'
+  blood: 'blood'
 
 vcs:
   client: 'git'

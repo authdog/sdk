@@ -1,0 +1,212 @@
+// MIT License
+//
+// Copyright (c) 2025 Authdog
+//
+// Permission is hereby granted, free of charge, to any person obtaining a
+// copy of this software and associated documentation files (the
+// "Software"), to deal in the Software without restriction, including
+// without limitation the rights to use, copy, modify, merge, publish,
+// distribute, sublicense, and/or sell copies of the Software, and to
+// permit persons to whom the Software is furnished to do so, subject to
+// the following conditions:
+//
+// The above copyright notice and this permission notice shall be included
+// in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+// OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+// IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+// CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+// TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+// SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+namespace authdog
+
+/// What [[Client.user_info]] returns.
+@derive(std.Json, Eq, Show)
+pub struct UserInfo {
+    pub meta: Meta,
+    pub session: Session,
+    pub user: User,
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct Meta {
+    pub code: i64,
+    pub message: str,
+}
+
+@derive(std.Json, Copy, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct Session {
+    pub remaining_seconds: Option<i32> = .None,
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct User {
+    pub id: str,
+    pub external_id: str,
+    pub user_name: str,
+    pub display_name: Option<str> = .None,
+    pub nick_name: Option<str> = .None,
+    pub profile_url: Option<str> = .None,
+    pub title: Option<str> = .None,
+    pub user_type: Option<str> = .None,
+    pub preferred_language: Option<str> = .None,
+    pub locale: Option<str> = .None,
+    pub timezone: Option<str> = .None,
+    pub active: bool,
+    pub names: Option<Names> = .None,
+    pub photos: Vec<Photo> = [],
+    pub phone_numbers: Vec<std.json.Value> = [],
+    pub addresses: Vec<std.json.Value> = [],
+    pub emails: Vec<Email> = [],
+    pub verifications: Vec<Verification> = [],
+    pub provider: str,
+    pub created_at: str,
+    pub updated_at: str,
+    pub environment_id: str,
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct Names {
+    pub id: str,
+    pub formatted: Option<str> = .None,
+    pub family_name: Option<str> = .None,
+    pub given_name: Option<str> = .None,
+    pub middle_name: Option<str> = .None,
+    pub honorific_prefix: Option<str> = .None,
+    pub honorific_suffix: Option<str> = .None,
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct Email {
+    pub id: str,
+    pub value: str,
+    @std.Json(rename: "type")
+    pub email_type: Option<str> = .None,
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct Photo {
+    pub id: str,
+    pub value: str,
+    @std.Json(rename: "type")
+    pub photo_type: Option<str> = .None,
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct Verification {
+    pub id: str,
+    pub email: str,
+    pub verified: bool,
+    pub created_at: str,
+    pub updated_at: str,
+}
+
+@derive(std.Json, Copy, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct Probe {
+    pub ok: bool = false,
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct OrganizationsList {
+    pub organizations: Vec<Organization> = [],
+    pub total: i64 = 0,
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct Organization {
+    pub id: str = "",
+    pub name: str = "",
+    pub description: Option<str> = .None,
+    pub billing_email: Option<str> = .None,
+    pub logo_uri: Option<str> = .None,
+    pub active: bool = false,
+    pub created_at: str = "",
+    pub updated_at: str = "",
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct TenantsList {
+    pub tenants: Vec<Tenant> = [],
+    pub total: i64 = 0,
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct Tenant {
+    pub id: str = "",
+    pub name: str = "",
+    pub description: Option<str> = .None,
+    pub company: Option<str> = .None,
+    pub active: bool = false,
+    pub created_at: str = "",
+    pub updated_at: str = "",
+    pub organization_ids: Vec<str> = [],
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct EnvUsersResponse {
+    pub users: Vec<EnvUser> = [],
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct EnvUser {
+    pub id: str = "",
+    pub environment_id: Option<str> = .None,
+    pub external_id: Option<str> = .None,
+    pub user_name: Option<str> = .None,
+    pub display_name: Option<str> = .None,
+    pub nick_name: Option<str> = .None,
+    pub profile_url: Option<str> = .None,
+    pub active: Option<bool> = .None,
+    pub change_pw: Option<bool> = .None,
+    pub provider: Option<str> = .None,
+    pub emails: Vec<EnvUserEmail> = [],
+    pub last_login: Option<str> = .None,
+    pub created_at: Option<str> = .None,
+    pub updated_at: Option<str> = .None,
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct EnvUserEmail {
+    pub id: str = "",
+    pub value: str = "",
+    @std.Json(rename: "type")
+    pub email_type: Option<str> = .None,
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct EnvGroupsResponse {
+    pub groups: Vec<EnvGroup> = [],
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(rename_all: "camelCase")
+pub struct EnvGroup {
+    pub id: str = "",
+    pub environment_id: str = "",
+    pub name: str = "",
+    pub slug: str = "",
+    pub description: Option<str> = .None,
+    pub member_count: i64 = 0,
+    pub joined_at: Option<str> = .None,
+    pub created_at: str = "",
+    pub updated_at: str = "",
+}

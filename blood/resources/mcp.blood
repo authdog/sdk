@@ -1,0 +1,94 @@
+// MIT License
+//
+// Copyright (c) 2025 Authdog
+//
+// Permission is hereby granted, free of charge, to any person obtaining a
+// copy of this software and associated documentation files (the
+// "Software"), to deal in the Software without restriction, including
+// without limitation the rights to use, copy, modify, merge, publish,
+// distribute, sublicense, and/or sell copies of the Software, and to
+// permit persons to whom the Software is furnished to do so, subject to
+// the following conditions:
+//
+// The above copyright notice and this permission notice shall be included
+// in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+// OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+// IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+// CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+// TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+// SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+namespace authdog.mcp
+
+/// `POST /v1/mcp/events`
+pub fn ingest_events(client: authdog.Client, body: str, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/mcp/events", .{ body: .Some(body.clone()), auth: authdog.internal.environment_auth(client, token) })?
+}
+
+/// `GET /v1/mcp/trust-store/resolve`
+pub fn resolve(client: authdog.Client, subject: str, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/mcp/trust-store/resolve", .{ query: [("subject", subject.clone())], auth: authdog.internal.environment_auth(client, token) })?
+}
+
+/// `GET /v1/tenants/{tenant_id}/environments/{environment_id}/mcp/trust-store`
+pub fn list_entries(client: authdog.Client, tenant_id: str, environment_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/mcp/trust-store", .{})?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/mcp/trust-store`
+pub fn create_entry(client: authdog.Client, tenant_id: str, environment_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/mcp/trust-store", .{ body: .Some(body.clone()) })?
+}
+
+/// `GET /v1/tenants/{tenant_id}/environments/{environment_id}/mcp/trust-store/{entry_id}`
+pub fn get_entry(client: authdog.Client, tenant_id: str, environment_id: str, entry_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/mcp/trust-store/${authdog.internal.segment(entry_id)}", .{})?
+}
+
+/// `PATCH /v1/tenants/{tenant_id}/environments/{environment_id}/mcp/trust-store/{entry_id}`
+pub fn update_entry(client: authdog.Client, tenant_id: str, environment_id: str, entry_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Patch, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/mcp/trust-store/${authdog.internal.segment(entry_id)}", .{ body: .Some(body.clone()) })?
+}
+
+/// `DELETE /v1/tenants/{tenant_id}/environments/{environment_id}/mcp/trust-store/{entry_id}`
+pub fn delete_entry(client: authdog.Client, tenant_id: str, environment_id: str, entry_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/mcp/trust-store/${authdog.internal.segment(entry_id)}", .{})?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/mcp/trust-store/{entry_id}/keys`
+pub fn add_key(client: authdog.Client, tenant_id: str, environment_id: str, entry_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/mcp/trust-store/${authdog.internal.segment(entry_id)}/keys", .{ body: .Some(body.clone()) })?
+}
+
+/// `DELETE /v1/tenants/{tenant_id}/environments/{environment_id}/mcp/trust-store/{entry_id}/keys/{key_id}`
+pub fn revoke_key(client: authdog.Client, tenant_id: str, environment_id: str, entry_id: str, key_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/mcp/trust-store/${authdog.internal.segment(entry_id)}/keys/${authdog.internal.segment(key_id)}", .{})?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/mcp/trust-store/{entry_id}/keys/{key_id}/rotate`
+pub fn rotate_key(client: authdog.Client, tenant_id: str, environment_id: str, entry_id: str, key_id: str, body: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/mcp/trust-store/${authdog.internal.segment(entry_id)}/keys/${authdog.internal.segment(key_id)}/rotate", .{ body: body.clone() })?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/mcp/trust-store/{entry_id}/revoke`
+pub fn revoke_entry(client: authdog.Client, tenant_id: str, environment_id: str, entry_id: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/mcp/trust-store/${authdog.internal.segment(entry_id)}/revoke", .{})?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/mcp/trust-store/{entry_id}/verify`
+pub fn verify_entry(client: authdog.Client, tenant_id: str, environment_id: str, entry_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/mcp/trust-store/${authdog.internal.segment(entry_id)}/verify", .{ body: .Some(body.clone()) })?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/mcp/trust-store/{entry_id}/verify-key`
+pub fn verify_key(client: authdog.Client, tenant_id: str, environment_id: str, entry_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/mcp/trust-store/${authdog.internal.segment(entry_id)}/verify-key", .{ body: .Some(body.clone()) })?
+}
+
+/// `POST /v1/tenants/{tenant_id}/environments/{environment_id}/mcp/trust-store/{entry_id}/verify-svid`
+pub fn verify_svid(client: authdog.Client, tenant_id: str, environment_id: str, entry_id: str, body: str) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/tenants/${authdog.internal.segment(tenant_id)}/environments/${authdog.internal.segment(environment_id)}/mcp/trust-store/${authdog.internal.segment(entry_id)}/verify-svid", .{ body: .Some(body.clone()) })?
+}

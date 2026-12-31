@@ -13,6 +13,7 @@ Official SDKs for the Authdog authentication and user management platform.
 | [`com.authdog:authdog-java-sdk`](./java/) | [![Maven](https://img.shields.io/badge/maven-v0.2.0-orange)](./java/) | Java SDK | [![CI](https://github.com/authdog/sdk/actions/workflows/java-test.yml/badge.svg)](https://github.com/authdog/sdk/actions/workflows/java-test.yml) |
 | [`Authdog.Sdk`](./csharp/) | [![NuGet](https://img.shields.io/badge/nuget-v0.2.0-orange)](./csharp/) | C# / .NET SDK | [![CI](https://github.com/authdog/sdk/actions/workflows/csharp-test.yml/badge.svg)](https://github.com/authdog/sdk/actions/workflows/csharp-test.yml) |
 | [`authdog`](./zig/) | [![Zig](https://img.shields.io/badge/zig-v0.2.0-f7a41d)](./zig/) | Zig SDK | [![CI](https://github.com/authdog/sdk/actions/workflows/zig-test.yml/badge.svg)](https://github.com/authdog/sdk/actions/workflows/zig-test.yml) |
+| [`authdog`](./blood/) | [![Blood](https://img.shields.io/badge/blood-v0.2.0-dc1f3a)](./blood/) | Blood SDK | [![CI](https://github.com/authdog/sdk/actions/workflows/blood-test.yml/badge.svg)](https://github.com/authdog/sdk/actions/workflows/blood-test.yml) |
 
 ## Planned SDKs
 
@@ -25,7 +26,7 @@ C, C++, Clojure, Common Lisp, Dart, Elixir, F#, Kotlin, OCaml, PHP, PowerShell, 
 - **User Information** -- retrieve profile data, emails, photos, and verification status
 - **Management API** -- organizations, tenants, directory, RBAC, audit, events, webhooks, machine credentials, AuthZEN, SCIM, HRIS, MCP, and environment configuration
 - **Authentication** -- token-based auth with structured error handling
-- **Type Safety** -- full type support in TypeScript, Go, Rust, Java, C#, and Zig
+- **Type Safety** -- full type support in TypeScript, Go, Rust, Java, C#, Zig, and Blood
 - **Async Support** -- modern async/await APIs where applicable
 
 ## API
@@ -88,15 +89,15 @@ moon run :test            # Run tests for all SDKs
 
 ### Task Matrix
 
-| Task | Python | Node | Go | Rust | Java | C# | Zig |
-|------|--------|------|----|------|------|----|-----|
-| `deps` | uv sync | pnpm install | go mod download | -- | mvn dependency:resolve | dotnet restore | -- |
-| `test` | pytest | vitest | go test | cargo test | mvn test | dotnet test | zig build test |
-| `lint` | flake8 | eslint | go vet | cargo clippy | checkstyle | dotnet format | zig fmt --check |
-| `build` | python -m build | pnpm build | go build | cargo build | mvn compile | dotnet build | zig build |
-| `fmt` | -- | -- | gofmt | cargo fmt | -- | -- | zig fmt --check |
-| `security` | -- | -- | -- | cargo audit | -- | security-scan | -- |
-| `benchmark` | -- | -- | go test -bench | -- | JMH | -- | -- |
+| Task | Python | Node | Go | Rust | Java | C# | Zig | Blood |
+|------|--------|------|----|------|------|----|-----|-------|
+| `deps` | uv sync | pnpm install | go mod download | -- | mvn dependency:resolve | dotnet restore | -- | -- |
+| `test` | pytest | vitest | go test | cargo test | mvn test | dotnet test | zig build test | blood test |
+| `lint` | flake8 | eslint | go vet | cargo clippy | checkstyle | dotnet format | zig fmt --check | blood lint |
+| `build` | python -m build | pnpm build | go build | cargo build | mvn compile | dotnet build | zig build | blood build |
+| `fmt` | -- | -- | gofmt | cargo fmt | -- | -- | zig fmt --check | -- |
+| `security` | -- | -- | -- | cargo audit | -- | security-scan | -- | -- |
+| `benchmark` | -- | -- | go test -bench | -- | JMH | -- | -- | -- |
 
 ## Contributing
 

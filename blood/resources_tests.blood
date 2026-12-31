@@ -1,0 +1,822 @@
+// MIT License
+//
+// Copyright (c) 2025 Authdog
+//
+// Permission is hereby granted, free of charge, to any person obtaining a
+// copy of this software and associated documentation files (the
+// "Software"), to deal in the Software without restriction, including
+// without limitation the rights to use, copy, modify, merge, publish,
+// distribute, sublicense, and/or sell copies of the Software, and to
+// permit persons to whom the Software is furnished to do so, subject to
+// the following conditions:
+//
+// The above copyright notice and this permission notice shall be included
+// in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+// OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+// IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+// CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+// TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+// SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+namespace authdog
+
+priv const JSON: str = "{\"ok\":true}"
+
+/// Whether the last request was `method target` with `token` as its Bearer.
+priv fn sent(method: http.Method, target: str, token: str, body: bool) -> bool needs { http.ClientStubCtrl } {
+    let all = http.ClientStubCtrl.requests()
+    if all.len() != 1 { return false }
+    http.ClientStubCtrl.clear_requests()
+    let auth = if token == "" { Option<str>.None } else { Option.Some("Bearer $token") }
+    all[0].method == method
+        && all[0].url == "https://api.example.com$target"
+        && all[0].headers.get("Authorization") == auth
+        && !all[0].body.is_empty() == body
+}
+
+priv fn full_client() -> Client {
+    Client.new(.{
+        base_url: "https://api.example.com",
+        api_key: .Some("key"),
+        environment_secret: .Some("env"),
+        scim_token: .Some("scim"),
+        hris_token: .Some("hris"),
+    })
+}
+
+test "organizations" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.organizations.list(c)?
+        assert sent(.Get, "/v1/organizations", "key", false)
+        authdog.organizations.create(c, "{}")?
+        assert sent(.Post, "/v1/organizations", "key", true)
+        authdog.organizations.get(c, "i/1")?
+        assert sent(.Get, "/v1/organizations/i%2F1", "key", false)
+        authdog.organizations.update(c, "i/1", "{}")?
+        assert sent(.Patch, "/v1/organizations/i%2F1", "key", true)
+        authdog.organizations.delete(c, "i/1")?
+        assert sent(.Delete, "/v1/organizations/i%2F1", "key", false)
+        authdog.organizations.accept_invitation(c, "{}")?
+        assert sent(.Post, "/v1/organizations/invitations/accept", "key", true)
+        authdog.organizations.join(c, "{}")?
+        assert sent(.Post, "/v1/organizations/join", "key", true)
+        authdog.organizations.list_invitations(c, "i/1")?
+        assert sent(.Get, "/v1/organizations/i%2F1/invitations", "key", false)
+        authdog.organizations.create_invitation(c, "i/1", "{}")?
+        assert sent(.Post, "/v1/organizations/i%2F1/invitations", "key", true)
+        authdog.organizations.cancel_invitation(c, "i/1", "i/2")?
+        assert sent(.Post, "/v1/organizations/i%2F1/invitations/i%2F2/cancel", "key", false)
+        authdog.organizations.send_invite(c, "i/1", "{}")?
+        assert sent(.Post, "/v1/organizations/i%2F1/invites", "key", true)
+        authdog.organizations.list_members(c, "i/1")?
+        assert sent(.Get, "/v1/organizations/i%2F1/members", "key", false)
+        authdog.organizations.remove_member(c, "i/1", "i/2")?
+        assert sent(.Delete, "/v1/organizations/i%2F1/members/i%2F2", "key", false)
+        authdog.organizations.set_member_active(c, "i/1", "i/2", "{}")?
+        assert sent(.Patch, "/v1/organizations/i%2F1/members/i%2F2/active", "key", true)
+        authdog.organizations.link_tenant(c, "i/1", "{}")?
+        assert sent(.Post, "/v1/organizations/i%2F1/tenants", "key", true)
+        authdog.organizations.unlink_tenant(c, "i/1", "i/2")?
+        assert sent(.Delete, "/v1/organizations/i%2F1/tenants/i%2F2", "key", false)
+        authdog.organizations.list_keys(c, "i/1")?
+        assert sent(.Get, "/v1/organizations/i%2F1/keys", "key", false)
+        authdog.organizations.create_key(c, "i/1", "{}")?
+        assert sent(.Post, "/v1/organizations/i%2F1/keys", "key", true)
+        authdog.organizations.revoke_key(c, "i/1", "i/2")?
+        assert sent(.Post, "/v1/organizations/i%2F1/keys/i%2F2/revoke", "key", false)
+        authdog.organizations.rotate_key(c, "i/1", "i/2")?
+        assert sent(.Post, "/v1/organizations/i%2F1/keys/i%2F2/rotate", "key", false)
+        authdog.organizations.update_key_tenants(c, "i/1", "i/2", "{}")?
+        assert sent(.Put, "/v1/organizations/i%2F1/keys/i%2F2/tenants", "key", true)
+        authdog.organizations.list_audit_logs(c, "i/1", [("page", "2")])?
+        assert sent(.Get, "/v1/organizations/i%2F1/audit/logs?page=2", "key", false)
+    }
+}
+
+test "tenants" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.tenants.list(c, organization_id: .Some("o 1"))?
+        assert sent(.Get, "/v1/tenants?organization_id=o%201", "key", false)
+        authdog.tenants.create(c, "{}")?
+        assert sent(.Post, "/v1/tenants", "key", true)
+        authdog.tenants.join(c, "{}")?
+        assert sent(.Post, "/v1/tenants/join", "key", true)
+        authdog.tenants.get(c, "i/1", organization_id: .Some("o 1"))?
+        assert sent(.Get, "/v1/tenants/i%2F1?organization_id=o%201", "key", false)
+        authdog.tenants.update(c, "i/1", "{}")?
+        assert sent(.Patch, "/v1/tenants/i%2F1", "key", true)
+        authdog.tenants.delete(c, "i/1")?
+        assert sent(.Delete, "/v1/tenants/i%2F1", "key", false)
+        authdog.tenants.list_domains(c, "i/1")?
+        assert sent(.Get, "/v1/tenants/i%2F1/domains", "key", false)
+        authdog.tenants.create_domain(c, "i/1", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/domains", "key", true)
+        authdog.tenants.delete_domain(c, "i/1", "i/2")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/domains/i%2F2", "key", false)
+        authdog.tenants.retry_domain(c, "i/1", "i/2")?
+        assert sent(.Post, "/v1/tenants/i%2F1/domains/i%2F2/retry", "key", false)
+        authdog.tenants.send_invite(c, "i/1", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/invites", "key", true)
+        authdog.tenants.list_projects(c, "i/1")?
+        assert sent(.Get, "/v1/tenants/i%2F1/projects", "key", false)
+        authdog.tenants.list_seats(c, "i/1")?
+        assert sent(.Get, "/v1/tenants/i%2F1/seats", "key", false)
+        authdog.tenants.update_seat(c, "i/1", "i/2", "{}")?
+        assert sent(.Patch, "/v1/tenants/i%2F1/seats/i%2F2", "key", true)
+        authdog.tenants.delete_seat(c, "i/1", "i/2")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/seats/i%2F2", "key", false)
+    }
+}
+
+test "projects" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.projects.save(c, "i/1", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/applications", "key", true)
+        authdog.projects.get(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/applications/i%2F2", "key", false)
+        authdog.projects.delete(c, "i/1", "i/2")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/applications/i%2F2", "key", false)
+        authdog.projects.set_default_environment(c, "i/1", "i/2", "{}")?
+        assert sent(.Put, "/v1/tenants/i%2F1/applications/i%2F2/default-environment", "key", true)
+    }
+}
+
+test "environments" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.environments.list(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/applications/i%2F2/environments", "key", false)
+        authdog.environments.create(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/applications/i%2F2/environments", "key", true)
+        authdog.environments.update(c, "i/1", "i/2", "{}")?
+        assert sent(.Patch, "/v1/tenants/i%2F1/environments/i%2F2", "key", true)
+        authdog.environments.delete(c, "i/1", "i/2")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2", "key", false)
+        authdog.environments.list_connections(c, "i/1", "i/2", "i/3")?
+        assert sent(.Get, "/v1/tenants/i%2F1/applications/i%2F2/environments/i%2F3/connections", "key", false)
+        authdog.environments.list_redirect_uris(c, "i/1", "i/2", "i/3")?
+        assert sent(.Get, "/v1/tenants/i%2F1/applications/i%2F2/environments/i%2F3/redirect-uris", "key", false)
+        authdog.environments.save_connection(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/connections", "key", true)
+        authdog.environments.resolve_saml_metadata(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/connections/resolve-saml-metadata", "key", true)
+        authdog.environments.get_sso_metadata(c, "i/1", "i/2", [("page", "2")])?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/connections/sso-metadata?page=2", "key", false)
+        authdog.environments.delete_connection(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/connections/i%2F3", "key", false)
+        authdog.environments.save_redirect_uris(c, "i/1", "i/2", "{}")?
+        assert sent(.Put, "/v1/tenants/i%2F1/environments/i%2F2/redirect-uris", "key", true)
+    }
+}
+
+test "users" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.users.list(c, "i/1", "i/2", offset: .Some(5), limit: .Some(10), search_query: .Some("ada"))?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/users?offset=5&limit=10&searchQuery=ada", "key", false)
+        authdog.users.create(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/users", "key", true)
+        authdog.users.search(c, "i/1", "i/2", q: .Some("ada"), offset: .Some(5), limit: .Some(10))?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/users/search?q=ada&offset=5&limit=10", "key", false)
+        authdog.users.count(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/users/count", "key", false)
+        authdog.users.get(c, "i/1", "i/2", "i/3")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/users/i%2F3", "key", false)
+        authdog.users.update(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Put, "/v1/tenants/i%2F1/environments/i%2F2/users/i%2F3", "key", true)
+        authdog.users.delete(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/users/i%2F3", "key", false)
+        authdog.users.set_active(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Patch, "/v1/tenants/i%2F1/environments/i%2F2/users/i%2F3/active", "key", true)
+        authdog.users.list_groups(c, "i/1", "i/2", "i/3")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/users/i%2F3/groups", "key", false)
+        authdog.users.revoke_session(c, "i/1", "i/2")?
+        assert sent(.Delete, "/v1/environments/i%2F1/sessions/i%2F2", "key", false)
+        authdog.users.totp_status(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/me/mfa/totp", "key", false)
+        authdog.users.bulk_delete(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/users/bulk/delete", "key", true)
+        authdog.users.bulk_set_active(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/users/bulk/set-active", "key", true)
+        authdog.users.import_users(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/users/import", "key", true)
+        authdog.users.disable_mfa(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/users/i%2F3/mfa", "key", false)
+        authdog.users.list_sessions(c, "i/1", "i/2", "i/3")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/users/i%2F3/sessions", "key", false)
+    }
+}
+
+test "groups" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.groups.create(c, "{}")?
+        assert sent(.Post, "/v1/groups", "key", true)
+        authdog.groups.list(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/groups", "key", false)
+        authdog.groups.delete(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/groups/i%2F3", "key", false)
+        authdog.groups.list_members(c, "i/1", "i/2", "i/3")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/groups/i%2F3/members", "key", false)
+        authdog.groups.add_member(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/groups/i%2F3/members", "key", true)
+        authdog.groups.remove_member(c, "i/1", "i/2", "i/3", "i/4")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/groups/i%2F3/members/i%2F4", "key", false)
+    }
+}
+
+test "rbac" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.rbac.list_roles(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/roles", "key", false)
+        authdog.rbac.create_role(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/roles", "key", true)
+        authdog.rbac.delete_role(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/roles/i%2F3", "key", false)
+        authdog.rbac.list_role_permissions(c, "i/1", "i/2", "i/3")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/roles/i%2F3/permissions", "key", false)
+        authdog.rbac.set_role_permissions(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Put, "/v1/tenants/i%2F1/environments/i%2F2/roles/i%2F3/permissions", "key", true)
+        authdog.rbac.list_permissions(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/permissions", "key", false)
+        authdog.rbac.create_permission(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/permissions", "key", true)
+        authdog.rbac.delete_permission(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/permissions/i%2F3", "key", false)
+        authdog.rbac.list_resources(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/resources", "key", false)
+        authdog.rbac.create_resource(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/resources", "key", true)
+        authdog.rbac.delete_resource(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/resources/i%2F3", "key", false)
+        authdog.rbac.list_group_roles(c, "i/1", "i/2", "i/3")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/groups/i%2F3/roles", "key", false)
+        authdog.rbac.add_group_role(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/groups/i%2F3/roles", "key", true)
+        authdog.rbac.remove_group_role(c, "i/1", "i/2", "i/3", "i/4")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/groups/i%2F3/roles/i%2F4", "key", false)
+        authdog.rbac.list_group_role_mappings(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/group-role-mappings", "key", false)
+        authdog.rbac.create_group_role_mapping(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/group-role-mappings", "key", true)
+        authdog.rbac.apply_group_role_mappings(c, "i/1", "i/2")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/group-role-mappings/apply", "key", false)
+        authdog.rbac.delete_group_role_mapping(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/group-role-mappings/i%2F3", "key", false)
+        authdog.rbac.list_abac_policies(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/abac-policies", "key", false)
+        authdog.rbac.save_abac_policy(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/abac-policies", "key", true)
+        authdog.rbac.validate_abac_policy(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/abac-policies/validate", "key", true)
+        authdog.rbac.delete_abac_policy(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/abac-policies/i%2F3", "key", false)
+        authdog.rbac.my_permissions(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/me/permissions", "key", false)
+    }
+}
+
+test "audit" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.audit.list_logs(c, "i/1", "i/2", [("page", "2")])?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/audit/logs?page=2", "key", false)
+        authdog.audit.event_metadata(c, "i/1", "i/2", [("page", "2")])?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/audit/event-metadata?page=2", "key", false)
+        authdog.audit.event_types(c, "i/1", "i/2", [("page", "2")])?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/audit/event-types?page=2", "key", false)
+        authdog.audit.event_types_catalog(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/audit/event-types/catalog", "key", false)
+    }
+}
+
+test "events" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.events.list(c, "i/1", "i/2", [("page", "2")])?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/events?page=2", "key", false)
+        authdog.events.list_types(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/events/types", "key", false)
+        authdog.events.ingest(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/events/ingest", "key", true)
+    }
+}
+
+test "webhooks" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.webhooks.list(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/webhooks", "key", false)
+        authdog.webhooks.create(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/webhooks", "key", true)
+        authdog.webhooks.update(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Put, "/v1/tenants/i%2F1/environments/i%2F2/webhooks/i%2F3", "key", true)
+        authdog.webhooks.delete(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/webhooks/i%2F3", "key", false)
+        authdog.webhooks.rotate_secret(c, "i/1", "i/2", "i/3")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/webhooks/i%2F3/rotate-secret", "key", false)
+        authdog.webhooks.list_deliveries(c, "i/1", "i/2", [("page", "2")])?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/webhooks/deliveries?page=2", "key", false)
+        authdog.webhooks.redeliver(c, "i/1", "i/2", "i/3")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/webhooks/deliveries/i%2F3/redeliver", "key", false)
+    }
+}
+
+test "notification_channels" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.notification_channels.list(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/notification-channels", "key", false)
+        authdog.notification_channels.create(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/notification-channels", "key", true)
+        authdog.notification_channels.update(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Put, "/v1/tenants/i%2F1/environments/i%2F2/notification-channels/i%2F3", "key", true)
+        authdog.notification_channels.delete(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/notification-channels/i%2F3", "key", false)
+        authdog.notification_channels.run_test(c, "i/1", "i/2", "i/3", .Some("{}"))?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/notification-channels/i%2F3/test", "key", true)
+    }
+}
+
+test "service_accounts" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.service_accounts.list(c)?
+        assert sent(.Get, "/v1/service-accounts", "key", false)
+        authdog.service_accounts.create(c, "{}")?
+        assert sent(.Post, "/v1/service-accounts", "key", true)
+        authdog.service_accounts.get(c, "i/1")?
+        assert sent(.Get, "/v1/service-accounts/i%2F1", "key", false)
+        authdog.service_accounts.delete(c, "i/1")?
+        assert sent(.Delete, "/v1/service-accounts/i%2F1", "key", false)
+    }
+}
+
+test "personal_access_tokens" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.personal_access_tokens.list(c)?
+        assert sent(.Get, "/v1/personal-access-tokens", "key", false)
+        authdog.personal_access_tokens.create(c, "{}")?
+        assert sent(.Post, "/v1/personal-access-tokens", "key", true)
+        authdog.personal_access_tokens.revoke(c, "i/1")?
+        assert sent(.Post, "/v1/personal-access-tokens/i%2F1/revoke", "key", false)
+    }
+}
+
+test "api_secrets" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.api_secrets.list(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/api-secrets", "key", false)
+        authdog.api_secrets.create(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/api-secrets", "key", true)
+        authdog.api_secrets.revoke(c, "i/1", "i/2", "i/3")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/api-secrets/i%2F3/revoke", "key", false)
+    }
+}
+
+test "authzen" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.authzen.configuration(c)?
+        assert sent(.Get, "/.well-known/authzen-configuration", "", false)
+        authdog.authzen.evaluate(c, "{}", .None)?
+        assert sent(.Post, "/access/v1/evaluation", "env", true)
+        authdog.authzen.evaluate_batch(c, "{}", .None)?
+        assert sent(.Post, "/access/v1/evaluations", "env", true)
+        authdog.authzen.search_action(c, "{}", .None)?
+        assert sent(.Post, "/access/v1/search/action", "env", true)
+        authdog.authzen.search_resource(c, "{}", .None)?
+        assert sent(.Post, "/access/v1/search/resource", "env", true)
+        authdog.authzen.search_subject(c, "{}", .None)?
+        assert sent(.Post, "/access/v1/search/subject", "env", true)
+    }
+}
+
+test "scim" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.scim.list_users(c, .None)?
+        assert sent(.Get, "/v1/scim/v2/Users", "scim", false)
+        authdog.scim.create_user(c, "{}", .None)?
+        assert sent(.Post, "/v1/scim/v2/Users", "scim", true)
+        authdog.scim.get_user(c, "i/1", .None)?
+        assert sent(.Get, "/v1/scim/v2/Users/i%2F1", "scim", false)
+        authdog.scim.replace_user(c, "i/1", "{}", .None)?
+        assert sent(.Put, "/v1/scim/v2/Users/i%2F1", "scim", true)
+        authdog.scim.patch_user(c, "i/1", "{}", .None)?
+        assert sent(.Patch, "/v1/scim/v2/Users/i%2F1", "scim", true)
+        authdog.scim.delete_user(c, "i/1", .None)?
+        assert sent(.Delete, "/v1/scim/v2/Users/i%2F1", "scim", false)
+        authdog.scim.list_groups(c, .None)?
+        assert sent(.Get, "/v1/scim/v2/Groups", "scim", false)
+        authdog.scim.create_group(c, "{}", .None)?
+        assert sent(.Post, "/v1/scim/v2/Groups", "scim", true)
+        authdog.scim.get_group(c, "i/1", .None)?
+        assert sent(.Get, "/v1/scim/v2/Groups/i%2F1", "scim", false)
+        authdog.scim.replace_group(c, "i/1", "{}", .None)?
+        assert sent(.Put, "/v1/scim/v2/Groups/i%2F1", "scim", true)
+        authdog.scim.patch_group(c, "i/1", "{}", .None)?
+        assert sent(.Patch, "/v1/scim/v2/Groups/i%2F1", "scim", true)
+        authdog.scim.delete_group(c, "i/1", .None)?
+        assert sent(.Delete, "/v1/scim/v2/Groups/i%2F1", "scim", false)
+        authdog.scim.resource_types(c, .None)?
+        assert sent(.Get, "/v1/scim/v2/ResourceTypes", "scim", false)
+        authdog.scim.resource_type(c, "i/1", .None)?
+        assert sent(.Get, "/v1/scim/v2/ResourceTypes/i%2F1", "scim", false)
+        authdog.scim.schemas(c, .None)?
+        assert sent(.Get, "/v1/scim/v2/Schemas", "scim", false)
+        authdog.scim.schema(c, "i/1", .None)?
+        assert sent(.Get, "/v1/scim/v2/Schemas/i%2F1", "scim", false)
+        authdog.scim.service_provider_config(c, .None)?
+        assert sent(.Get, "/v1/scim/v2/ServiceProviderConfig", "scim", false)
+        authdog.scim.list_users(c, .Some("mine"))?
+        assert sent(.Get, "/v1/scim/v2/Users", "mine", false)
+    }
+}
+
+test "hris" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.hris.list_departments(c, .None)?
+        assert sent(.Get, "/v1/hris/v1/Departments", "hris", false)
+        authdog.hris.create_department(c, "{}", .None)?
+        assert sent(.Post, "/v1/hris/v1/Departments", "hris", true)
+        authdog.hris.get_department(c, "i/1", .None)?
+        assert sent(.Get, "/v1/hris/v1/Departments/i%2F1", "hris", false)
+        authdog.hris.replace_department(c, "i/1", "{}", .None)?
+        assert sent(.Put, "/v1/hris/v1/Departments/i%2F1", "hris", true)
+        authdog.hris.patch_department(c, "i/1", "{}", .None)?
+        assert sent(.Patch, "/v1/hris/v1/Departments/i%2F1", "hris", true)
+        authdog.hris.delete_department(c, "i/1", .None)?
+        assert sent(.Delete, "/v1/hris/v1/Departments/i%2F1", "hris", false)
+        authdog.hris.list_employees(c, .None)?
+        assert sent(.Get, "/v1/hris/v1/Employees", "hris", false)
+        authdog.hris.create_employee(c, "{}", .None)?
+        assert sent(.Post, "/v1/hris/v1/Employees", "hris", true)
+        authdog.hris.get_employee(c, "i/1", .None)?
+        assert sent(.Get, "/v1/hris/v1/Employees/i%2F1", "hris", false)
+        authdog.hris.replace_employee(c, "i/1", "{}", .None)?
+        assert sent(.Put, "/v1/hris/v1/Employees/i%2F1", "hris", true)
+        authdog.hris.patch_employee(c, "i/1", "{}", .None)?
+        assert sent(.Patch, "/v1/hris/v1/Employees/i%2F1", "hris", true)
+        authdog.hris.delete_employee(c, "i/1", .None)?
+        assert sent(.Delete, "/v1/hris/v1/Employees/i%2F1", "hris", false)
+        authdog.hris.service_config(c, .None)?
+        assert sent(.Get, "/v1/hris/v1/ServiceConfig", "hris", false)
+    }
+}
+
+test "mcp" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.mcp.ingest_events(c, "{}", .None)?
+        assert sent(.Post, "/v1/mcp/events", "env", true)
+        authdog.mcp.resolve(c, "agent:1", .None)?
+        assert sent(.Get, "/v1/mcp/trust-store/resolve?subject=agent%3A1", "env", false)
+        authdog.mcp.list_entries(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/mcp/trust-store", "key", false)
+        authdog.mcp.create_entry(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/mcp/trust-store", "key", true)
+        authdog.mcp.get_entry(c, "i/1", "i/2", "i/3")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/mcp/trust-store/i%2F3", "key", false)
+        authdog.mcp.update_entry(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Patch, "/v1/tenants/i%2F1/environments/i%2F2/mcp/trust-store/i%2F3", "key", true)
+        authdog.mcp.delete_entry(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/mcp/trust-store/i%2F3", "key", false)
+        authdog.mcp.add_key(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/mcp/trust-store/i%2F3/keys", "key", true)
+        authdog.mcp.revoke_key(c, "i/1", "i/2", "i/3", "i/4")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/mcp/trust-store/i%2F3/keys/i%2F4", "key", false)
+        authdog.mcp.rotate_key(c, "i/1", "i/2", "i/3", "i/4", .Some("{}"))?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/mcp/trust-store/i%2F3/keys/i%2F4/rotate", "key", true)
+        authdog.mcp.revoke_entry(c, "i/1", "i/2", "i/3")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/mcp/trust-store/i%2F3/revoke", "key", false)
+        authdog.mcp.verify_entry(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/mcp/trust-store/i%2F3/verify", "key", true)
+        authdog.mcp.verify_key(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/mcp/trust-store/i%2F3/verify-key", "key", true)
+        authdog.mcp.verify_svid(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/mcp/trust-store/i%2F3/verify-svid", "key", true)
+    }
+}
+
+test "otel" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.otel.export_logs(c, "{}")?
+        assert sent(.Post, "/v1/logs", "key", true)
+        authdog.otel.export_metrics(c, "{}")?
+        assert sent(.Post, "/v1/metrics", "key", true)
+        authdog.otel.export_traces(c, "{}")?
+        assert sent(.Post, "/v1/traces", "key", true)
+        authdog.otel.export_logs_prefixed(c, "{}")?
+        assert sent(.Post, "/v1/otel/v1/logs", "key", true)
+        authdog.otel.export_metrics_prefixed(c, "{}")?
+        assert sent(.Post, "/v1/otel/v1/metrics", "key", true)
+        authdog.otel.export_traces_prefixed(c, "{}")?
+        assert sent(.Post, "/v1/otel/v1/traces", "key", true)
+    }
+}
+
+test "oidc_clients" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.oidc_clients.list(c, "i/1", "i/2", "i/3")?
+        assert sent(.Get, "/v1/tenants/i%2F1/applications/i%2F2/environments/i%2F3/oidc-clients", "key", false)
+        authdog.oidc_clients.register(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/applications/i%2F2/environments/i%2F3/oidc-clients", "key", true)
+        authdog.oidc_clients.update(c, "i/1", "i/2", "i/3", "i/4", "{}")?
+        assert sent(.Patch, "/v1/tenants/i%2F1/applications/i%2F2/environments/i%2F3/oidc-clients/i%2F4", "key", true)
+        authdog.oidc_clients.delete(c, "i/1", "i/2", "i/3", "i/4")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/applications/i%2F2/environments/i%2F3/oidc-clients/i%2F4", "key", false)
+    }
+}
+
+test "actions" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.actions.list(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/actions", "key", false)
+        authdog.actions.save(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/actions", "key", true)
+        authdog.actions.executions(c, "i/1", "i/2", [("page", "2")])?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/actions/executions?page=2", "key", false)
+        authdog.actions.run_test(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/actions/test", "key", true)
+        authdog.actions.delete(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/actions/i%2F3", "key", false)
+    }
+}
+
+test "addons" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.addons.list(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/addons", "key", false)
+        authdog.addons.save(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/addons", "key", true)
+        authdog.addons.delete(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/addons/i%2F3", "key", false)
+    }
+}
+
+test "billing" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.billing.list_features(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/billing/features", "key", false)
+        authdog.billing.save_feature(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/billing/features", "key", true)
+        authdog.billing.delete_feature(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/billing/features/i%2F3", "key", false)
+        authdog.billing.list_plans(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/billing/plans", "key", false)
+        authdog.billing.save_plan(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/billing/plans", "key", true)
+        authdog.billing.delete_plan(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/billing/plans/i%2F3", "key", false)
+        authdog.billing.sync_stripe(c, "i/1", "i/2", "i/3")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/billing/plans/i%2F3/sync-stripe", "key", false)
+    }
+}
+
+test "settings" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.settings.get_bot_detection_policy(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/bot-detection-policy", "key", false)
+        authdog.settings.update_bot_detection_policy(c, "i/1", "i/2", "{}")?
+        assert sent(.Put, "/v1/tenants/i%2F1/environments/i%2F2/bot-detection-policy", "key", true)
+        authdog.settings.get_breached_password_policy(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/breached-password-policy", "key", false)
+        authdog.settings.update_breached_password_policy(c, "i/1", "i/2", "{}")?
+        assert sent(.Put, "/v1/tenants/i%2F1/environments/i%2F2/breached-password-policy", "key", true)
+        authdog.settings.get_brute_force_policy(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/brute-force-policy", "key", false)
+        authdog.settings.update_brute_force_policy(c, "i/1", "i/2", "{}")?
+        assert sent(.Put, "/v1/tenants/i%2F1/environments/i%2F2/brute-force-policy", "key", true)
+        authdog.settings.get_device_risk_policy(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/device-risk-policy", "key", false)
+        authdog.settings.update_device_risk_policy(c, "i/1", "i/2", "{}")?
+        assert sent(.Put, "/v1/tenants/i%2F1/environments/i%2F2/device-risk-policy", "key", true)
+        authdog.settings.list_jwt_claim_mappings(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/jwt-claim-mappings", "key", false)
+        authdog.settings.save_jwt_claim_mapping(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/jwt-claim-mappings", "key", true)
+        authdog.settings.delete_jwt_claim_mapping(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/jwt-claim-mappings/i%2F3", "key", false)
+        authdog.settings.get_password_policy(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/password-policy", "key", false)
+        authdog.settings.update_password_policy(c, "i/1", "i/2", "{}")?
+        assert sent(.Put, "/v1/tenants/i%2F1/environments/i%2F2/password-policy", "key", true)
+        authdog.settings.get_rate_limit_policy(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/rate-limit-policy", "key", false)
+        authdog.settings.update_rate_limit_policy(c, "i/1", "i/2", "{}")?
+        assert sent(.Put, "/v1/tenants/i%2F1/environments/i%2F2/rate-limit-policy", "key", true)
+        authdog.settings.get_restrictions(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/restrictions", "key", false)
+        authdog.settings.update_restrictions(c, "i/1", "i/2", "{}")?
+        assert sent(.Put, "/v1/tenants/i%2F1/environments/i%2F2/restrictions", "key", true)
+        authdog.settings.get_session_config(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/session-config", "key", false)
+        authdog.settings.update_session_config(c, "i/1", "i/2", "{}")?
+        assert sent(.Put, "/v1/tenants/i%2F1/environments/i%2F2/session-config", "key", true)
+    }
+}
+
+test "elevate" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.elevate.activate_grant(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/elevate/access-grants/i%2F3/activate", "key", true)
+        authdog.elevate.revoke_grant(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/elevate/access-grants/i%2F3/revoke", "key", true)
+        authdog.elevate.list_requests(c, "i/1", "i/2", status: .Some("open"))?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/elevate/access-requests?status=open", "key", false)
+        authdog.elevate.create_request(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/elevate/access-requests", "key", true)
+        authdog.elevate.get_request(c, "i/1", "i/2", "i/3")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/elevate/access-requests/i%2F3", "key", false)
+        authdog.elevate.approve_request(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/elevate/access-requests/i%2F3/approve", "key", true)
+        authdog.elevate.cancel_request(c, "i/1", "i/2", "i/3")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/elevate/access-requests/i%2F3/cancel", "key", false)
+        authdog.elevate.deny_request(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/elevate/access-requests/i%2F3/deny", "key", true)
+        authdog.elevate.get_policy(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/elevate/policy", "key", false)
+        authdog.elevate.update_policy(c, "i/1", "i/2", "{}")?
+        assert sent(.Put, "/v1/tenants/i%2F1/environments/i%2F2/elevate/policy", "key", true)
+    }
+}
+
+test "email_providers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.email_providers.list(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/email-providers", "key", false)
+        authdog.email_providers.save(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/email-providers", "key", true)
+        authdog.email_providers.run_test(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/email-providers/test", "key", true)
+        authdog.email_providers.delete(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/email-providers/i%2F3", "key", false)
+        authdog.email_providers.activate(c, "i/1", "i/2", "i/3")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/email-providers/i%2F3/activate", "key", false)
+    }
+}
+
+test "feature_flags" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.feature_flags.list(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/feature-flags", "key", false)
+        authdog.feature_flags.save(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/feature-flags", "key", true)
+        authdog.feature_flags.delete(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/feature-flags/i%2F3", "key", false)
+    }
+}
+
+test "forms" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.forms.list_attachments(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/form-attachments", "key", false)
+        authdog.forms.list(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/forms", "key", false)
+        authdog.forms.save(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/forms", "key", true)
+        authdog.forms.delete(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/forms/i%2F3", "key", false)
+    }
+}
+
+test "provisioning_tokens" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.provisioning_tokens.list_hris(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/hris-tokens", "key", false)
+        authdog.provisioning_tokens.create_hris(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/hris-tokens", "key", true)
+        authdog.provisioning_tokens.revoke_hris(c, "i/1", "i/2", "i/3")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/hris-tokens/i%2F3/revoke", "key", false)
+        authdog.provisioning_tokens.rotate_hris(c, "i/1", "i/2", "i/3")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/hris-tokens/i%2F3/rotate", "key", false)
+        authdog.provisioning_tokens.list_scim(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/scim-tokens", "key", false)
+        authdog.provisioning_tokens.create_scim(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/scim-tokens", "key", true)
+        authdog.provisioning_tokens.revoke_scim(c, "i/1", "i/2", "i/3")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/scim-tokens/i%2F3/revoke", "key", false)
+        authdog.provisioning_tokens.rotate_scim(c, "i/1", "i/2", "i/3")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/scim-tokens/i%2F3/rotate", "key", false)
+    }
+}
+
+test "impersonation" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.impersonation.list(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/impersonation-grants", "key", false)
+        authdog.impersonation.create(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/impersonation-grants", "key", true)
+        authdog.impersonation.revoke(c, "i/1", "i/2", "i/3")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/impersonation-grants/i%2F3/revoke", "key", false)
+    }
+}
+
+test "portal" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.portal.generate_link(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/portal/generate-link", "key", true)
+    }
+}
+
+test "security" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.security.posture(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/security/posture", "key", false)
+    }
+}
+
+test "threats" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.threats.list(c, "i/1", "i/2", [("page", "2")])?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/threats?page=2", "key", false)
+        authdog.threats.create(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/threats", "key", true)
+        authdog.threats.get(c, "i/1", "i/2", "i/3")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/threats/i%2F3", "key", false)
+        authdog.threats.update(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Patch, "/v1/tenants/i%2F1/environments/i%2F2/threats/i%2F3", "key", true)
+        authdog.threats.delete(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/threats/i%2F3", "key", false)
+        authdog.threats.resolve(c, "i/1", "i/2", "i/3", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/threats/i%2F3/resolve", "key", true)
+    }
+}
+
+test "vanity_domains" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.vanity_domains.list(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/vanity-domains", "key", false)
+        authdog.vanity_domains.create(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/vanity-domains", "key", true)
+        authdog.vanity_domains.delete(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/vanity-domains/i%2F3", "key", false)
+        authdog.vanity_domains.check(c, "i/1", "i/2", "i/3")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/vanity-domains/i%2F3/check", "key", false)
+    }
+}
+
+test "widgets" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.widgets.create_token(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/widgets/token", "key", true)
+    }
+}
+
+test "sms_providers" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.sms_providers.list(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/sms-providers", "key", false)
+        authdog.sms_providers.save(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/sms-providers", "key", true)
+        authdog.sms_providers.run_test(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/sms-providers/test", "key", true)
+        authdog.sms_providers.delete(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/sms-providers/i%2F3", "key", false)
+    }
+}
+
+test "connected_apps" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty().with_default_reply(.Ok { status: 200, body: std.bytes.of_str(JSON) })) } {
+        let c = full_client()
+        authdog.connected_apps.list(c, "i/1", "i/2", user_id: .Some("u"), client_id: .Some("c"))?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/connected-apps?userId=u&clientId=c", "key", false)
+        authdog.connected_apps.revoke(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/connected-apps/revoke", "key", true)
+        authdog.connected_apps.list_allowlist(c, "i/1", "i/2")?
+        assert sent(.Get, "/v1/tenants/i%2F1/environments/i%2F2/client-allowlist", "key", false)
+        authdog.connected_apps.save_allowlist(c, "i/1", "i/2", "{}")?
+        assert sent(.Post, "/v1/tenants/i%2F1/environments/i%2F2/client-allowlist", "key", true)
+        authdog.connected_apps.delete_allowlist(c, "i/1", "i/2", "i/3")?
+        assert sent(.Delete, "/v1/tenants/i%2F1/environments/i%2F2/client-allowlist/i%2F3", "key", false)
+    }
+}

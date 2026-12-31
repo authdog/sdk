@@ -1,0 +1,215 @@
+// MIT License
+//
+// Copyright (c) 2025 Authdog
+//
+// Permission is hereby granted, free of charge, to any person obtaining a
+// copy of this software and associated documentation files (the
+// "Software"), to deal in the Software without restriction, including
+// without limitation the rights to use, copy, modify, merge, publish,
+// distribute, sublicense, and/or sell copies of the Software, and to
+// permit persons to whom the Software is furnished to do so, subject to
+// the following conditions:
+//
+// The above copyright notice and this permission notice shall be included
+// in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+// OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+// IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+// CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+// TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+// SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+namespace authdog
+
+pub const VERSION: str = "0.2.0"
+pub const USER_AGENT: str = "authdog-blood-sdk/0.2.0"
+
+/// Settings for a [[Client]]. Only `base_url` is required.
+pub struct Config {
+    pub base_url: str,
+    /// Management Bearer credential. Never sent by [[Client.user_info]].
+    pub api_key: Option<str> = .None,
+    /// Limit for the whole request and for each phase of it.
+    pub timeout_ms: u64 = 10_000,
+    /// `adenv_` secret for AuthZEN and the MCP runtime.
+    pub environment_secret: Option<str> = .None,
+    /// `adscim_` token for `/v1/scim/v2`.
+    pub scim_token: Option<str> = .None,
+    /// `adhris_` token for `/v1/hris/v1`.
+    pub hris_token: Option<str> = .None,
+}
+
+/// An Authdog API client. It holds settings only: the connection comes from the
+/// `http.Client` the caller provides, so there is nothing to close.
+pub struct Client {
+    priv config: Config,
+}
+
+/// Which credential a request carries.
+pub enum Auth {
+    /// The configured `api_key`, if there is one.
+    ApiKey,
+    /// This Bearer token.
+    Token { token: str },
+    /// No `Authorization` header.
+    Anonymous,
+}
+
+pub struct RequestOptions {
+    /// Query parameters, percent-encoded when sent.
+    pub query: Vec<(str, str)> = [],
+    /// JSON text to send as the body.
+    pub body: Option<str> = .None,
+    pub auth: Auth = .ApiKey,
+}
+
+@derive(std.Json)
+priv struct ErrorBody {
+    priv error: str,
+}
+
+pub fn Client.new(move config: Config) -> Client {
+    Client { config: move config }
+}
+
+/// The profile behind a user's access token: `GET /v1/userinfo`.
+///
+/// Always sends `access_token`, even when an `api_key` is configured.
+pub fn Client.user_info(client: Client, access_token: str) -> UserInfo needs { http.Client } fails { Error } {
+    let resp = send(client, .Get, "/v1/userinfo", RequestOptions { auth: .Token(access_token.clone()) })?
+    if resp.status != 200 { fail user_info_error(resp) }
+    std.json.decode_bytes<UserInfo>(resp.bytes()) catch {
+        std.json.Bad { .. } => fail .Parse(PARSE_MESSAGE)
+    }
+}
+
+/// Whether the API is up: `GET /v1/health`.
+pub fn Client.health(client: Client) -> Probe needs { http.Client } fails { Error } {
+    client.request_as<Probe>(.Get, "/v1/health", .{})?
+}
+
+/// Calls any API path and returns its JSON. An empty response is `{}`.
+pub fn Client.request(
+    client: Client,
+    method: http.Method,
+    path: str,
+    options: RequestOptions,
+) -> std.json.Value needs { http.Client } fails { Error } {
+    client.request_as<std.json.Value>(method, path, options)?
+}
+
+/// Like [[Client.request]], decoded as `T`.
+pub fn Client.request_as<T: std.Json>(
+    client: Client,
+    method: http.Method,
+    path: str,
+    options: RequestOptions,
+) -> T needs { http.Client } fails { Error } {
+    let resp = send(client, method, path, options)?
+    if resp.status == 401 { fail .Authentication(AUTHENTICATION_MESSAGE) }
+    if !resp.is_ok() { fail http_error(resp) }
+    let text = if resp.bytes().is_empty() { "{}" } else { body_text(resp) }
+    std.json.decode<T>(text) catch {
+        std.json.Bad { .. } => fail .Parse(PARSE_MESSAGE)
+    }
+}
+
+priv fn send(
+    client: Client,
+    method: http.Method,
+    path: str,
+    options: RequestOptions,
+) -> http.ClientResponse needs { http.Client } fails { Error } {
+    try {
+        let req = http.ClientRequest.new(method, request_url(client.config.base_url, path, options.query))
+            .with_timeout(request_timeout(client.config.timeout_ms))
+            .with_header("User-Agent", USER_AGENT)?
+            .with_header("Content-Type", "application/json")?
+        let token: Option<str> = match options.auth {
+            .ApiKey => client.config.api_key.clone(),
+            .Token { token } => .Some(token.clone()),
+            .Anonymous => .None,
+        }
+        if token is .Some(value) {
+            req = (move req).with_header("Authorization", "Bearer $value")?
+        }
+        if options.body is .Some(body) {
+            req = (move req).with_json_body(body)
+        }
+        http.Client.execute(req)?
+    } catch {
+        _ => fail .Api { status: .None, message: REQUEST_FAILED_MESSAGE },
+    }
+}
+
+priv fn request_url(base_url: str, path: str, query: Vec<(str, str)>) -> str {
+    let end = base_url.len()
+    while end > 0 && base_url.byte(end - 1) == 47 { end -= 1 }
+    let url = base_url[0..end].clone()
+    url.push(path)
+    for i in 0..query.len() {
+        url.push(if i == 0 { "?" } else { "&" })
+        url.push(query[i].0)
+        url.push("=")
+        std.url.encode_component(mut url, query[i].1)
+    }
+    url
+}
+
+priv fn request_timeout(ms: u64) -> http.ClientTimeout {
+    http.ClientTimeout { connect_ms: ms, headers_ms: ms, total_ms: ms, idle_ms: ms }
+}
+
+priv fn body_text(resp: http.ClientResponse) -> str {
+    resp.text() ?? ""
+}
+
+/// `{"error": ".."}` as a message, if the body has that shape.
+priv fn error_field(resp: http.ClientResponse) -> Option<str> {
+    try { .Some(std.json.decode_bytes<ErrorBody>(resp.bytes())?.error) } catch {
+        std.json.Bad { .. } => .None
+    }
+}
+
+priv fn user_info_error(resp: http.ClientResponse) -> Error {
+    if resp.status == 401 { return .Authentication(AUTHENTICATION_MESSAGE) }
+    if resp.status == 500 && error_field(resp) is .Some(known) {
+        if known == "GraphQL query failed" || known == "Failed to fetch user info" {
+            return .Api { status: .Some(500), message: known.clone() }
+        }
+    }
+    .Api { status: .Some(resp.status), message: "HTTP error ${resp.status}: ${body_text(resp)}" }
+}
+
+priv fn http_error(resp: http.ClientResponse) -> Error {
+    let detail = error_field(resp) ?? body_text(resp)
+    .Api { status: .Some(resp.status), message: "HTTP error ${resp.status}: $detail" }
+}
+
+/// `id` as one URL path segment.
+pub fn authdog.internal.segment(id: str) -> str {
+    let out = ""
+    std.url.encode_component(mut out, id)
+    out
+}
+
+/// `token` if given, else the configured `stored` token, else the API key.
+pub fn authdog.internal.auth_or(token: Option<str>, stored: Option<str>) -> Auth {
+    if token is .Some(t) { return .Token(t.clone()) }
+    if stored is .Some(t) { return .Token(t.clone()) }
+    .ApiKey
+}
+
+pub fn authdog.internal.environment_auth(client: Client, token: Option<str>) -> Auth {
+    authdog.internal.auth_or(token, client.config.environment_secret)
+}
+
+pub fn authdog.internal.scim_auth(client: Client, token: Option<str>) -> Auth {
+    authdog.internal.auth_or(token, client.config.scim_token)
+}
+
+pub fn authdog.internal.hris_auth(client: Client, token: Option<str>) -> Auth {
+    authdog.internal.auth_or(token, client.config.hris_token)
+}

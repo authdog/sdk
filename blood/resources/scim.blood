@@ -1,0 +1,109 @@
+// MIT License
+//
+// Copyright (c) 2025 Authdog
+//
+// Permission is hereby granted, free of charge, to any person obtaining a
+// copy of this software and associated documentation files (the
+// "Software"), to deal in the Software without restriction, including
+// without limitation the rights to use, copy, modify, merge, publish,
+// distribute, sublicense, and/or sell copies of the Software, and to
+// permit persons to whom the Software is furnished to do so, subject to
+// the following conditions:
+//
+// The above copyright notice and this permission notice shall be included
+// in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+// OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+// MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+// IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+// CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+// TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+// SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+namespace authdog.scim
+
+/// `GET /v1/scim/v2/Users`
+pub fn list_users(client: authdog.Client, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/scim/v2/Users", .{ auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `POST /v1/scim/v2/Users`
+pub fn create_user(client: authdog.Client, body: str, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/scim/v2/Users", .{ body: .Some(body.clone()), auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `GET /v1/scim/v2/Users/{user_id}`
+pub fn get_user(client: authdog.Client, user_id: str, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/scim/v2/Users/${authdog.internal.segment(user_id)}", .{ auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `PUT /v1/scim/v2/Users/{user_id}`
+pub fn replace_user(client: authdog.Client, user_id: str, body: str, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Put, "/v1/scim/v2/Users/${authdog.internal.segment(user_id)}", .{ body: .Some(body.clone()), auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `PATCH /v1/scim/v2/Users/{user_id}`
+pub fn patch_user(client: authdog.Client, user_id: str, body: str, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Patch, "/v1/scim/v2/Users/${authdog.internal.segment(user_id)}", .{ body: .Some(body.clone()), auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `DELETE /v1/scim/v2/Users/{user_id}`
+pub fn delete_user(client: authdog.Client, user_id: str, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/scim/v2/Users/${authdog.internal.segment(user_id)}", .{ auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `GET /v1/scim/v2/Groups`
+pub fn list_groups(client: authdog.Client, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/scim/v2/Groups", .{ auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `POST /v1/scim/v2/Groups`
+pub fn create_group(client: authdog.Client, body: str, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Post, "/v1/scim/v2/Groups", .{ body: .Some(body.clone()), auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `GET /v1/scim/v2/Groups/{group_id}`
+pub fn get_group(client: authdog.Client, group_id: str, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/scim/v2/Groups/${authdog.internal.segment(group_id)}", .{ auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `PUT /v1/scim/v2/Groups/{group_id}`
+pub fn replace_group(client: authdog.Client, group_id: str, body: str, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Put, "/v1/scim/v2/Groups/${authdog.internal.segment(group_id)}", .{ body: .Some(body.clone()), auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `PATCH /v1/scim/v2/Groups/{group_id}`
+pub fn patch_group(client: authdog.Client, group_id: str, body: str, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Patch, "/v1/scim/v2/Groups/${authdog.internal.segment(group_id)}", .{ body: .Some(body.clone()), auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `DELETE /v1/scim/v2/Groups/{group_id}`
+pub fn delete_group(client: authdog.Client, group_id: str, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Delete, "/v1/scim/v2/Groups/${authdog.internal.segment(group_id)}", .{ auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `GET /v1/scim/v2/ResourceTypes`
+pub fn resource_types(client: authdog.Client, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/scim/v2/ResourceTypes", .{ auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `GET /v1/scim/v2/ResourceTypes/{type_id}`
+pub fn resource_type(client: authdog.Client, type_id: str, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/scim/v2/ResourceTypes/${authdog.internal.segment(type_id)}", .{ auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `GET /v1/scim/v2/Schemas`
+pub fn schemas(client: authdog.Client, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/scim/v2/Schemas", .{ auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `GET /v1/scim/v2/Schemas/{schema_id}`
+pub fn schema(client: authdog.Client, schema_id: str, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/scim/v2/Schemas/${authdog.internal.segment(schema_id)}", .{ auth: authdog.internal.scim_auth(client, token) })?
+}
+
+/// `GET /v1/scim/v2/ServiceProviderConfig`
+pub fn service_provider_config(client: authdog.Client, token: Option<str>) -> std.json.Value needs { http.Client } fails { authdog.Error } {
+    client.request(.Get, "/v1/scim/v2/ServiceProviderConfig", .{ auth: authdog.internal.scim_auth(client, token) })?
+}

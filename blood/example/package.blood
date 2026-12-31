@@ -1,0 +1,9 @@
+Package {
+    name: "authdog_example"
+    entry: "authdog_example.main"
+    deps: [
+        Dep { name: "authdog", source: .Path { path: ".." }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "tls.awslc", source: .Blood, caps: [.Fs, .Random], allow_ffi: true }
+    ]
+}
